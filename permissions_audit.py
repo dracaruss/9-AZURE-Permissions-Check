@@ -12,7 +12,7 @@ Usage:
     python3 permissions_audit.py -o results   # write output files to ./results/
 """
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 import argparse, csv, json, os, subprocess, sys, textwrap
 from collections import defaultdict, namedtuple
@@ -27,12 +27,13 @@ class C:
     RST = "\033[0m"; BLD = "\033[1m"
     RED = "\033[91m"; GRN = "\033[92m"; YEL = "\033[93m"
     CYN = "\033[96m"; GRY = "\033[90m"; MAG = "\033[95m"
+    BLU = "\033[94m"; ORG = "\033[38;5;214m"; WHT = "\033[97m"
 
     @staticmethod
     def sev(s):
         return {"CRITICAL": f"{C.RED}{C.BLD}CRITICAL{C.RST}",
                 "HIGH": f"{C.RED}HIGH{C.RST}", "MEDIUM": f"{C.YEL}MEDIUM{C.RST}",
-                "LOW": f"{C.CYN}LOW{C.RST}", "INFO": f"{C.GRY}INFO{C.RST}"}.get(s, s)
+                "LOW": f"{C.CYN}LOW{C.RST}", "INFO": f"{C.WHT}INFO{C.RST}"}.get(s, s)
 
 Finding = namedtuple("Finding", "sec sev finding target evidence rec", defaults=("", "", ""))
 
@@ -109,7 +110,7 @@ def _finding_title(sec, sev):
 def graph(url, label="", verbose=False):
     """Call Microsoft Graph via az rest. Returns parsed JSON or None."""
     if verbose:
-        print(f"  {C.GRY}API → {url}{C.RST}")
+        print(f"  {C.WHT}API → {url}{C.RST}")
     try:
         r = subprocess.run(
             ["az", "rest", "--method", "GET", "--url", url],
@@ -119,12 +120,12 @@ def graph(url, label="", verbose=False):
             short = err[:200] if err else "unknown error"
             print(f"  {C.YEL}⚠ {label or url}: {short}{C.RST}")
             if verbose and len(err) > 200:
-                print(f"    {C.GRY}{err}{C.RST}")
+                print(f"    {C.WHT}{err}{C.RST}")
             # Try beta fallback
             if "/v1.0/" in url:
                 beta_url = url.replace("/v1.0/", "/beta/", 1)
                 if verbose:
-                    print(f"  {C.GRY}Trying beta fallback → {beta_url}{C.RST}")
+                    print(f"  {C.WHT}Trying beta fallback → {beta_url}{C.RST}")
                 r2 = subprocess.run(
                     ["az", "rest", "--method", "GET", "--url", beta_url],
                     capture_output=True, text=True, timeout=30)
@@ -1054,11 +1055,11 @@ def main():
             name = SECTIONS[f.sec][0]
             desc = SECTIONS[f.sec][1]
             print(f"\n{C.BLD}SECTION {f.sec}: {name.upper()}{C.RST}")
-            print(f"  {C.GRY}{desc}{C.RST}")
+            print(f"  {C.BLU}{desc}{C.RST}")
         severity_color = C.sev(f.sev)
         print(f"  [{severity_color}] {f.finding[:150]}")
         if f.target:
-            print(f"    {C.GRY}Affected: {f.target[:150]}{C.RST}")
+            print(f"    {C.ORG}Affected: {f.target[:150]}{C.RST}")
 
     if conclusions:
         print(f"\n{C.BLD}{'─' * 60}{C.RST}")
@@ -1067,7 +1068,7 @@ def main():
             severity_color = C.sev(f.sev)
             print(f"  [{severity_color}] {f.finding[:200]}")
             if f.target:
-                print(f"    {C.GRY}Affected: {f.target[:150]}{C.RST}")
+                print(f"    {C.ORG}Affected: {f.target[:150]}{C.RST}")
 
     # Summary
     all_combined = all_findings + conclusions
